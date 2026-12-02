@@ -19,6 +19,7 @@ import {
   MuscleGroup,
   EquipmentType,
 } from "@/data/exercises";
+import ExerciseGifPreview from "./ExerciseGifPreview";
 
 interface ExerciseLibraryModalProps {
   isOpen: boolean;
@@ -50,8 +51,10 @@ function ExerciseVisualBadge({ exercise }: { exercise: ExerciseItem }) {
     );
   }
 
-  // Diagrama técnico SVG dinámico según grupo muscular (cero fallos de carga)
-  const highlightMap: Record<MuscleGroup, { cx: number; cy: number; r: number; label: string }> = {
+  const highlightMap: Record<
+    MuscleGroup,
+    { cx: number; cy: number; r: number; label: string }
+  > = {
     Pecho: { cx: 60, cy: 44, r: 13, label: "PECTORAL" },
     Espalda: { cx: 60, cy: 48, r: 14, label: "DORSAL" },
     Hombros: { cx: 60, cy: 36, r: 15, label: "DELTOIDES" },
@@ -72,20 +75,57 @@ function ExerciseVisualBadge({ exercise }: { exercise: ExerciseItem }) {
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-black p-2">
       <svg viewBox="0 0 120 120" className="h-24 w-24">
-        {/* Silueta atlética minimalista */}
-        <circle cx="60" cy="18" r="8" fill="#27272a" stroke="#52525b" strokeWidth="1.5" />
+        <circle
+          cx="60"
+          cy="18"
+          r="8"
+          fill="#27272a"
+          stroke="#52525b"
+          strokeWidth="1.5"
+        />
         <path
           d="M42 34 L78 34 L73 72 L47 72 Z"
           fill="#18181b"
           stroke="#3f3f46"
           strokeWidth="1.5"
         />
-        <line x1="42" y1="36" x2="28" y2="66" stroke="#3f3f46" strokeWidth="5" strokeLinecap="round" />
-        <line x1="78" y1="36" x2="92" y2="66" stroke="#3f3f46" strokeWidth="5" strokeLinecap="round" />
-        <line x1="52" y1="72" x2="48" y2="112" stroke="#3f3f46" strokeWidth="6" strokeLinecap="round" />
-        <line x1="68" y1="72" x2="72" y2="112" stroke="#3f3f46" strokeWidth="6" strokeLinecap="round" />
+        <line
+          x1="42"
+          y1="36"
+          x2="28"
+          y2="66"
+          stroke="#3f3f46"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="78"
+          y1="36"
+          x2="92"
+          y2="66"
+          stroke="#3f3f46"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <line
+          x1="52"
+          y1="72"
+          x2="48"
+          y2="112"
+          stroke="#3f3f46"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <line
+          x1="68"
+          y1="72"
+          x2="72"
+          y2="112"
+          stroke="#3f3f46"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
 
-        {/* Zona muscular iluminada en verde neón APEX */}
         <circle
           cx={target.cx}
           cy={target.cy}
@@ -169,7 +209,6 @@ export default function ExerciseLibraryModal({
 
         {/* Buscador y Filtros */}
         <div className="space-y-2.5 border-b border-zinc-800/80 bg-zinc-950 px-4 py-3">
-          {/* Barra de búsqueda */}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
             <input
@@ -189,7 +228,6 @@ export default function ExerciseLibraryModal({
             )}
           </div>
 
-          {/* Filtro por Músculo */}
           <div>
             <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               <Sparkles className="h-3.5 w-3.5 text-lime-400" />
@@ -222,7 +260,6 @@ export default function ExerciseLibraryModal({
             </div>
           </div>
 
-          {/* Filtro por Equipamiento */}
           <div>
             <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               <SlidersHorizontal className="h-3.5 w-3.5 text-lime-400" />
@@ -282,15 +319,16 @@ export default function ExerciseLibraryModal({
                   key={exercise.id}
                   className="flex items-stretch gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-2.5 transition hover:border-zinc-700"
                 >
-                  {/* Miniatura / Diagrama */}
+                  {/* GIF animado en tarjeta */}
                   <button
                     onClick={() => setActiveExercise(exercise)}
-                    className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-800"
+                    className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950"
+                    title="Ver técnica y animación"
                   >
-                    <ExerciseVisualBadge exercise={exercise} />
+                    <ExerciseGifPreview exercise={exercise} size="sm" playing={true} />
                   </button>
 
-                  {/* Info principal */}
+                  {/* Info principal y botones */}
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -369,8 +407,14 @@ export default function ExerciseLibraryModal({
                 </button>
               </div>
 
-              <div className="mt-3 h-40 w-full overflow-hidden rounded-2xl border border-zinc-800">
-                <ExerciseVisualBadge exercise={activeExercise} />
+              {/* GIF grande + diagrama anatómico */}
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 p-1.5">
+                  <ExerciseGifPreview exercise={activeExercise} size="lg" playing={true} />
+                </div>
+                <div className="h-44 overflow-hidden rounded-2xl border border-zinc-800">
+                  <ExerciseVisualBadge exercise={activeExercise} />
+                </div>
               </div>
 
               <div className="mt-4">
