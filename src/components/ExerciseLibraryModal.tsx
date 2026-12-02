@@ -63,6 +63,8 @@ function ExerciseVisualBadge({ exercise }: { exercise: ExerciseItem }) {
     Glúteos: { cx: 60, cy: 74, r: 12, label: "GLÚTEOS" },
     Pantorrillas: { cx: 60, cy: 106, r: 10, label: "GEMELOS" },
     "Cuerpo Completo": { cx: 60, cy: 60, r: 22, label: "FULL BODY" },
+    Trapecios: { cx: 60, cy: 32, r: 12, label: "TRAPECIOS" },
+    Antebrazos: { cx: 32, cy: 62, r: 8, label: "ANTEBRAZOS" },
   };
 
   const target = highlightMap[exercise.muscle];
