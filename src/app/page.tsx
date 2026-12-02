@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabase";
+import ExerciseLibraryModal from "@/components/ExerciseLibraryModal";
+import { ExerciseItem } from "@/data/exercises";
 import {
   Home,
   Dumbbell,
@@ -37,6 +39,7 @@ import {
   CloudCheck,
   Utensils,
   Sparkles,
+  BookOpen,
 } from "lucide-react";
 
 interface ExerciseSet {
@@ -92,6 +95,11 @@ export default function ApexHybridApp() {
   const [selectedRoutineId, setSelectedRoutineId] = useState<number | null>(null);
   const [openVideoExerciseId, setOpenVideoExerciseId] = useState<string | null>(null);
   const [openPrepMealId, setOpenPrepMealId] = useState<string | null>(null);
+
+  // Estado Modal Biblioteca de Ejercicios
+  const [isExerciseLibraryOpen, setIsExerciseLibraryOpen] = useState<boolean>(false);
+  const [libraryTargetDayId, setLibraryTargetDayId] = useState<number>(1);
+  const [libraryFeedbackMsg, setLibraryFeedbackMsg] = useState<string>("");
 
   // Estados Cámara y Análisis IA Escáner APEX
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -629,6 +637,42 @@ export default function ApexHybridApp() {
       ],
     },
   ]);
+
+  // AÑADIR EJERCICIO DESDE LA BIBLIOTECA A LA RUTINA
+  const handleAddFromExerciseLibrary = (item: ExerciseItem) => {
+    const targetDayId = selectedRoutineId ?? libraryTargetDayId;
+    const newExercise: Exercise = {
+      id: `lib-${item.id}-${Date.now()}`,
+      name: item.name,
+      muscle: `${item.muscle} · ${item.equipment}`,
+      restSeconds: 90,
+      note: item.cues.join(" "),
+      mediaUrl: item.mediaUrl,
+      sets: [
+        { id: 1, kg: item.equipment === "Peso corporal" ? "0" : "20", reps: "12", done: false },
+        { id: 2, kg: item.equipment === "Peso corporal" ? "0" : "20", reps: "10", done: false },
+        { id: 3, kg: item.equipment === "Peso corporal" ? "0" : "20", reps: "10", done: false },
+      ],
+    };
+
+    setRoutinesData((prev) =>
+      prev.map((r) => {
+        if (r.id !== targetDayId) return r;
+        const updatedExercises = [...r.exercises, newExercise];
+        return {
+          ...r,
+          exercisesCount: `${updatedExercises.length} ejercicios · Actualizado`,
+          exercises: updatedExercises,
+        };
+      })
+    );
+
+    const targetRoutine = routinesData.find((r) => r.id === targetDayId);
+    setLibraryFeedbackMsg(
+      `"${item.name}" añadido a ${targetRoutine ? targetRoutine.title : `Día ${targetDayId}`}.`
+    );
+    setTimeout(() => setLibraryFeedbackMsg(""), 3000);
+  };
 
   // CARGAR CLIENTES Y EJERCICIOS DESDE SUPABASE AL ABRIR LA APP
   useEffect(() => {
@@ -1294,6 +1338,17 @@ export default function ApexHybridApp() {
 
             {coachSubTab === "biblioteca" && (
               <div className="space-y-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLibraryTargetDayId(targetRoutineForNewEx);
+                    setIsExerciseLibraryOpen(true);
+                  }}
+                  className="w-full bg-[#172115] border border-[#4DF500]/50 text-[#4DF500] font-extrabold text-xs py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-[#1e2c1b] transition"
+                >
+                  <BookOpen className="w-4 h-4" /> Explorar Catálogo Completo (Músculos y Equipos)
+                </button>
+
                 <form
                   onSubmit={handleAddExerciseToRoutine}
                   className="bg-[#121417] border border-zinc-800 rounded-2xl p-4 space-y-3"
@@ -1355,7 +1410,7 @@ export default function ApexHybridApp() {
                     <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-2.5" />
                     <input
                       type="text"
-                      placeholder="Buscar ejercicio en tu biblioteca..."
+                      placeholder="Buscar ejercicio en tus rutinas..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full bg-[#121417] border border-zinc-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:border-[#4DF500]"
@@ -1716,14 +1771,33 @@ export default function ApexHybridApp() {
 
               {activeTab === "entreno" && (
                 <>
+                  {libraryFeedbackMsg && (
+                    <div className="bg-[#172115] border border-[#4DF500]/50 text-[#4DF500] rounded-2xl px-4 py-2.5 text-xs font-bold flex items-center justify-between">
+                      <span>{libraryFeedbackMsg}</span>
+                    </div>
+                  )}
+
                   {activeRoutine ? (
                     <div className="space-y-4">
-                      <button
-                        onClick={() => setSelectedRoutineId(null)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-[#4DF500] hover:underline"
-                      >
-                        <ChevronLeft className="w-4 h-4" /> Volver a todos los días
-                      </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          onClick={() => setSelectedRoutineId(null)}
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#4DF500] hover:underline"
+                        >
+                          <ChevronLeft className="w-4 h-4" /> Volver a todos los días
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLibraryTargetDayId(activeRoutine.id);
+                            setIsExerciseLibraryOpen(true);
+                          }}
+                          className="bg-[#172115] border border-[#4DF500]/50 text-[#4DF500] font-extrabold text-[11px] px-3 py-1.5 rounded-xl flex items-center gap-1.5 hover:bg-[#1e2c1b] transition"
+                        >
+                          <BookOpen className="w-3.5 h-3.5" /> + Biblioteca
+                        </button>
+                      </div>
 
                       <div>
                         <span className="text-[10px] font-extrabold tracking-widest px-2 py-0.5 rounded bg-[#4DF500]/15 text-[#4DF500]">
@@ -1888,6 +1962,45 @@ export default function ApexHybridApp() {
                             className="h-full bg-sky-400 rounded-full transition-all"
                             style={{ width: `${Math.min(100, Math.round((stepsToday / 10000) * 100))}%` }}
                           />
+                        </div>
+                      </div>
+
+                      {/* TARJETA ACCESO DIRECTO A BIBLIOTECA DE EJERCICIOS */}
+                      <div className="bg-gradient-to-r from-[#162014] to-[#121417] border border-[#4DF500]/40 rounded-2xl p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-[#4DF500]/15 border border-[#4DF500]/40 text-[#4DF500] flex items-center justify-center shrink-0">
+                              <BookOpen className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <h2 className="text-sm font-extrabold text-white">Biblioteca de Ejercicios</h2>
+                              <p className="text-[11px] text-zinc-400">
+                                Todos los músculos · Barra, mancuerna, polea, bandas, rusa...
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsExerciseLibraryOpen(true)}
+                            className="bg-[#4DF500] text-black font-extrabold text-xs px-3.5 py-2 rounded-xl shrink-0 hover:bg-[#43d900] transition"
+                          >
+                            Explorar
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px]">
+                          <span className="text-zinc-400">Destino al añadir:</span>
+                          <select
+                            value={libraryTargetDayId}
+                            onChange={(e) => setLibraryTargetDayId(Number(e.target.value))}
+                            className="bg-[#0A0B0D] border border-zinc-700 rounded-lg px-2.5 py-1 text-xs font-bold text-[#4DF500] focus:outline-none"
+                          >
+                            {routinesData.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.title}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                       </div>
 
@@ -2566,6 +2679,13 @@ export default function ApexHybridApp() {
             </nav>
           </>
         )}
+
+        {/* MODAL BIBLIOTECA COMPLETA DE EJERCICIOS APEX */}
+        <ExerciseLibraryModal
+          isOpen={isExerciseLibraryOpen}
+          onClose={() => setIsExerciseLibraryOpen(false)}
+          onAddExercise={handleAddFromExerciseLibrary}
+        />
       </div>
     </div>
   );
